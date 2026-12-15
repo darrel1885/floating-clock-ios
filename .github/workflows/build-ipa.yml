@@ -1,0 +1,72 @@
+name: Build Unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate app icon
+        run: python3 scripts/generate_icon.py
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild \
+            -project FloatingClock.xcodeproj \
+            -scheme FloatingClock \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH=$(find build/Build/Products -maxdepth 2 -name "FloatingClock.app" -type d | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "找不到 FloatingClock.app，建置可能失敗"
+            find build -maxdepth 4 -type d | head -n 50
+            exit 1
+          fi
+          echo "App 路徑：$APP_PATH"
+          rm -rf Payload FloatingClock-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r FloatingClock-unsigned.ipa Payload
+          ls -lh FloatingClock-unsigned.ipa
+          unzip -l FloatingClock-unsigned.ipa | head -n 30
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FloatingClock-unsigned-ipa
+          path: FloatingClock-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Publish IPA as GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" FloatingClock-unsigned.ipa \
+            --title "懸浮時鐘未簽名 IPA（$TAG）" \
+            --notes "未簽名 IPA，請用 iTools（愛思助手）以自己的 Apple ID 自簽安裝。免費簽名 7 天到期，需接電腦重簽。安裝後請信任開發者證書並開啟開發者模式，詳見 README。" \
+            --target "${{ github.sha }}"
