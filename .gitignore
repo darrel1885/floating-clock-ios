@@ -1,0 +1,6 @@
+# App icon is generated in CI by scripts/generate_icon.py
+FloatingClock/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
+build/
+Payload/
+*.ipa
+FloatingClock.xcodeproj/
