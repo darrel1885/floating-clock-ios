@@ -74,9 +74,7 @@ final class ClockPiPController: NSObject, ObservableObject {
             sampleBufferDisplayLayer: displayLayer,
             playbackDelegate: self
         )
-        guard let controller = AVPictureInPictureController(contentSource: contentSource) else {
-            return nil
-        }
+        let controller = AVPictureInPictureController(contentSource: contentSource)
         controller.delegate = self
         // 回到主畫面或切換 App 時自動進入懸浮（需使用者在系統設定開啟自動啟動子母畫面）
         controller.canStartPictureInPictureAutomaticallyFromInline = true
@@ -177,11 +175,17 @@ extension ClockPiPController: AVPictureInPictureControllerDelegate {
 
 extension ClockPiPController: AVPictureInPictureSampleBufferPlaybackDelegate {
     /// 直播式內容：時間範圍為無限，系統不會顯示進度條與快轉按鈕。
-    var timeRangeForPlayback: CMTimeRange {
+    func pictureInPictureControllerTimeRangeForPlayback(
+        _ pictureInPictureController: AVPictureInPictureController
+    ) -> CMTimeRange {
         CMTimeRange(start: .negativeInfinity, duration: .positiveInfinity)
     }
 
-    var isPlaybackPaused: Bool { false }
+    func pictureInPictureControllerIsPlaybackPaused(
+        _ pictureInPictureController: AVPictureInPictureController
+    ) -> Bool {
+        false
+    }
 
     func pictureInPictureController(
         _ pictureInPictureController: AVPictureInPictureController,

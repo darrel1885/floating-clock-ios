@@ -51,14 +51,14 @@ targets:
           SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
           TYPECHECK_OUT=$(xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios16.0 -sdk "$SDK_PATH" "$SRCROOT"/FloatingClock/*.swift 2>&1)
           if [ -n "$TYPECHECK_OUT" ]; then
-            printf '%s\n' "$TYPECHECK_OUT" | grep -E 'error:|warning:' | head -n 20 | while IFS= read -r line; do
+            printf '%s\n' "$TYPECHECK_OUT" | grep -E 'error:|warning:|note:' | head -n 20 | while IFS= read -r line; do
               emit error "swiftc: $line"
             done
           else
             emit notice "swiftc typecheck: OK"
           fi
           ACTOOL_OUT=$(xcrun actool --compile /tmp/actool-diag --platform iphoneos --minimum-deployment-target 16.0 --app-icon AppIcon --output-partial-info-plist /tmp/actool-diag.plist "$SRCROOT/FloatingClock/Assets.xcassets" 2>&1)
-          printf '%s\n' "$ACTOOL_OUT" | grep -iE 'error|warning' | head -n 20 | while IFS= read -r line; do
+          printf '%s\n' "$ACTOOL_OUT" | grep -iE 'error|warning' | grep -v 'com.apple.actool' | head -n 20 | while IFS= read -r line; do
             emit error "actool: $line"
           done
           emit notice "actool done"
