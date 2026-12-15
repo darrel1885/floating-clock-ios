@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// 使用者設定，存於 UserDefaults，下次開啟自動還原。
 final class SettingsStore: ObservableObject {

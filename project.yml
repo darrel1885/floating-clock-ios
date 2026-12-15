@@ -10,8 +10,9 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
     TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
 
 targets:
   FloatingClock:
@@ -30,6 +31,35 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # 未簽名建置：之後用 iTools 以自己的 Apple ID 自簽安裝
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_IDENTITY: ""
+    preBuildScripts:
+      - name: CI diagnostics (emit errors as annotations)
+        script: |
+          # GitHub Actions job logs need admin rights to download, so surface
+          # the real compiler/actool errors as workflow annotations instead.
+          # This script never fails the build by itself.
+          emit() {
+            # $1 = level (error/notice), $2 = message (single line)
+            msg=$(printf '%s' "$2" | tr '\n' ' ' | sed 's/%/%25/g' | cut -c1-900)
+            echo "::$1 title=CI-diagnostics::$msg"
+          }
+          emit notice "xcode: $(xcodebuild -version | tr '\n' ' ') sdk: $(xcrun --sdk iphoneos --show-sdk-version 2>&1) signing_allowed=$CODE_SIGNING_ALLOWED team=$DEVELOPMENT_TEAM"
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          TYPECHECK_OUT=$(xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios16.0 -sdk "$SDK_PATH" "$SRCROOT"/FloatingClock/*.swift 2>&1)
+          if [ -n "$TYPECHECK_OUT" ]; then
+            printf '%s\n' "$TYPECHECK_OUT" | grep -E 'error:|warning:' | head -n 20 | while IFS= read -r line; do
+              emit error "swiftc: $line"
+            done
+          else
+            emit notice "swiftc typecheck: OK"
+          fi
+          ACTOOL_OUT=$(xcrun actool --compile /tmp/actool-diag --platform iphoneos --minimum-deployment-target 16.0 --app-icon AppIcon --output-partial-info-plist /tmp/actool-diag.plist "$SRCROOT/FloatingClock/Assets.xcassets" 2>&1)
+          printf '%s\n' "$ACTOOL_OUT" | grep -iE 'error|warning' | head -n 20 | while IFS= read -r line; do
+            emit error "actool: $line"
+          done
+          emit notice "actool done"
+          exit 0

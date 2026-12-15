@@ -189,7 +189,7 @@ struct DisplayLayerView: UIViewRepresentable {
 final class DisplayLayerHostView: UIView {
     var displayLayer: AVSampleBufferDisplayLayer? {
         didSet {
-            if let displayLayer, displayLayer.superlayer !== layer {
+            if let displayLayer = displayLayer, displayLayer.superlayer !== layer {
                 layer.addSublayer(displayLayer)
             }
             setNeedsLayout()

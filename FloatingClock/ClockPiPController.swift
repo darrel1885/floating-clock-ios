@@ -50,7 +50,7 @@ final class ClockPiPController: NSObject, ObservableObject {
             return
         }
         let controller = makeControllerIfNeeded()
-        guard let controller else {
+        guard let controller = controller else {
             errorMessage = "無法建立懸浮視窗，請確認「設定 → 一般 → 子母畫面」已開啟。"
             return
         }
@@ -68,7 +68,7 @@ final class ClockPiPController: NSObject, ObservableObject {
     // MARK: - 建立 PiP 控制器
 
     private func makeControllerIfNeeded() -> AVPictureInPictureController? {
-        if let pipController { return pipController }
+        if let existing = pipController { return existing }
 
         let contentSource = AVPictureInPictureController.ContentSource(
             sampleBufferDisplayLayer: displayLayer,
@@ -109,7 +109,7 @@ final class ClockPiPController: NSObject, ObservableObject {
             allocator: kCFAllocatorDefault,
             imageBuffer: pixelBuffer,
             formatDescriptionOut: &formatDescription
-        ) == noErr, let formatDescription else {
+        ) == noErr, let formatDescription = formatDescription else {
             return
         }
 
@@ -125,7 +125,7 @@ final class ClockPiPController: NSObject, ObservableObject {
             formatDescription: formatDescription,
             sampleTiming: &timingInfo,
             sampleBufferOut: &sampleBuffer
-        ) == noErr, let sampleBuffer else {
+        ) == noErr, let sampleBuffer = sampleBuffer else {
             return
         }
 

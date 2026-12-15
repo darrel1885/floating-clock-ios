@@ -44,7 +44,7 @@ enum ClockRenderer {
     }
 
     private static func pool() -> CVPixelBufferPool? {
-        if let pixelBufferPool { return pixelBufferPool }
+        if let existingPool = pixelBufferPool { return existingPool }
         let attributes: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
             kCVPixelBufferWidthKey as String: frameWidth,
@@ -82,8 +82,8 @@ enum ClockRenderer {
         let periodFont = UIFont.systemFont(ofSize: height * 0.34, weight: .semibold)
 
         let mainText = parts.hourMinute as NSString
-        let secondsText = parts.seconds.map { ":\($0)" } as NSString?
-        let periodText = parts.period as NSString?
+        let secondsText: NSString? = parts.seconds.map { NSString(string: ":\($0)") }
+        let periodText: NSString? = parts.period.map { NSString(string: $0) }
 
         let mainSize = mainText.size(withAttributes: [.font: mainFont])
         let secondsSize = secondsText?.size(withAttributes: [.font: secondsFont]) ?? .zero
@@ -115,7 +115,7 @@ enum ClockRenderer {
         x += mainSize.width
 
         // :秒（較小、強調色，基線與時分對齊）
-        if let secondsText {
+        if let secondsText = secondsText {
             let baselineOffset = (mainSize.height - secondsSize.height) / 2
                 + (mainFont.descender - secondsFont.descender)
             secondsText.draw(
@@ -126,7 +126,7 @@ enum ClockRenderer {
         }
 
         // 上午／下午（12 小時制）
-        if let periodText {
+        if let periodText = periodText {
             x += spacing * 0.6
             periodText.draw(
                 at: CGPoint(x: x, y: centerY - periodSize.height / 2),
